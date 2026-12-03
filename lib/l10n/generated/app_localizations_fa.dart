@@ -9,7 +9,7 @@ class L10nFa extends L10n {
   L10nFa([String locale = 'fa']) : super(locale);
 
   @override
-  String get appName => 'Oblivion';
+  String get appName => 'NexaVPN';
 
   @override
   String get appDisplayName => 'اُوبلیویِن';
