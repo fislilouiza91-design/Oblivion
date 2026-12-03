@@ -20,6 +20,7 @@ jobs:
   android:
     name: Build NexaVPN APK (Android arm64)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout with the core and hev-socks5-tunnel
         uses: actions/checkout@v6
@@ -76,10 +77,14 @@ jobs:
         shell: bash
         run: bash tools/fetch-psiphon-servers.sh
 
-      - name: Build Android APK
+      - name: Resolve Flutter dependencies
+        run: flutter pub get --verbose
+
+      - name: Build Android APK (verbose diagnostics)
+        shell: bash
         run: |
-          flutter pub get
-          flutter build apk --debug --target-platform android-arm64
+          set -o pipefail
+          flutter build apk --debug --target-platform android-arm64 --no-pub --verbose 2>&1 | tee "$RUNNER_TEMP/nexavpn-android-build.log"
 
       - name: Verify the VPN engines and server list are packaged
         run: |
