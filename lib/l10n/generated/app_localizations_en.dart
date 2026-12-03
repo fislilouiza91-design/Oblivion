@@ -9,10 +9,10 @@ class L10nEn extends L10n {
   L10nEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'Oblivion';
+  String get appName => 'NexaVPN';
 
   @override
-  String get appDisplayName => 'Oblivion';
+  String get appDisplayName => 'NexaVPN';
 
   @override
   String get appTagline => 'Free internet for all, or no one';
@@ -641,7 +641,7 @@ class L10nEn extends L10n {
   String get exitConfirm => 'Press back again to exit';
 
   @override
-  String get notificationTitle => 'Oblivion';
+  String get notificationTitle => 'NexaVPN';
 
   @override
   String get mapAttribution => 'Map data by OpenStreetMap contributors';
