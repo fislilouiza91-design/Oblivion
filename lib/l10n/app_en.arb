@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
-  "appName": "Oblivion",
-  "appDisplayName": "Oblivion",
+  "appName": "NexaVPN",
+  "appDisplayName": "NexaVPN",
   "appTagline": "Free internet for all, or no one",
   "introMeaning": "Means \"unawareness, ignorance\"",
   "introCredit": "Built through the efforts of #Yousef_Ghobadi and dozens of known and anonymous activists, so that free access to the internet belongs to everyone.",
@@ -216,7 +216,7 @@
   "vpnPermissionDenied": "Permission denied, the tunnel cannot start",
   "connectionFailedRetry": "Could not establish a tunnel. Try another protocol or scan mode.",
   "exitConfirm": "Press back again to exit",
-  "notificationTitle": "Oblivion",
+  "notificationTitle": "NexaVPN",
   "mapAttribution": "Map data by OpenStreetMap contributors",
   "sectionTls": "TLS and camouflage",
   "sectionReliability": "Reliability",
