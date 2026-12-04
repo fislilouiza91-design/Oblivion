@@ -1,0 +1,92 @@
+name: Decompile VPN APK for source analysis
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/decompile-vpn-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Java and APK tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip wget curl file python3
+          java -version
+          mkdir -p tools/bin
+          wget -q https://github.com/skylot/jadx/releases/download/v1.5.6/jadx-1.5.6.zip -O /tmp/jadx.zip
+          unzip -q /tmp/jadx.zip -d tools/jadx
+          chmod +x tools/jadx/bin/jadx
+          wget -q https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -O tools/apktool.jar
+
+      - name: Extract APK from supplied archive
+        run: |
+          set -e
+          mkdir -p work/input
+          unzip -q VPN.lat.zip -d work/input/archive
+          find work/input/archive -type f -iname '*.apk' -print
+          APK="$(find work/input/archive -type f -iname '*.apk' | head -n 1)"
+          test -n "$APK"
+          cp "$APK" work/input/target.apk
+          echo "APK_SOURCE=$APK" >> "$GITHUB_ENV"
+          sha256sum work/input/target.apk | tee work/apk_sha256.txt
+          file work/input/target.apk | tee work/apk_file_type.txt
+
+      - name: Decode resources and manifest with Apktool
+        continue-on-error: true
+        run: |
+          mkdir -p work/analysis/apktool
+          java -jar tools/apktool.jar d -f work/input/target.apk -o work/analysis/apktool 2>&1 | tee work/apktool.log
+          echo "apktool_exit=${PIPESTATUS[0]}" >> work/tool_status.txt
+
+      - name: Decompile DEX to Java-like source with JADX
+        continue-on-error: true
+        run: |
+          mkdir -p work/analysis/jadx
+          tools/jadx/bin/jadx --show-bad-code --deobf -d work/analysis/jadx work/input/target.apk 2>&1 | tee work/jadx.log
+          echo "jadx_exit=${PIPESTATUS[0]}" >> work/tool_status.txt
+
+      - name: Build searchable inventory and keyword report
+        if: always()
+        run: |
+          mkdir -p work/analysis/reports
+          {
+            echo "# APK inventory"
+            echo
+            find work/analysis -type f | sort
+          } > work/analysis/reports/file_inventory.txt
+          {
+            echo "# Network, VPN, API and server references"
+            grep -RInaE --binary-files=without-match 'https?://|wss?://|api[_-]?key|base[_-]?url|server|endpoint|wireguard|openvpn|vpn|tunnel|config|subscription|ads' work/analysis/apktool work/analysis/jadx 2>/dev/null | head -n 25000 || true
+          } > work/analysis/reports/network_vpn_keyword_hits.txt
+          {
+            echo "# Native libraries"
+            find work/analysis/apktool/lib -type f 2>/dev/null | sort || true
+            echo
+            echo "# DEX files"
+            find work/analysis/apktool -type f -name '*.dex' -o -name 'classes*.dex' 2>/dev/null | sort || true
+          } > work/analysis/reports/native_and_dex_inventory.txt
+          du -sh work/analysis/* 2>/dev/null || true
+
+      - name: Upload decompiled analysis package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: VPN-lat-decompiled-analysis
+          path: |
+            work/analysis/
+            work/*.log
+            work/*.txt
+          retention-days: 7
+          compression-level: 6
