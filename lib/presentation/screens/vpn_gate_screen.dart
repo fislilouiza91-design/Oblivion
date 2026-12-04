@@ -89,7 +89,7 @@ class _VpnGateScreenState extends ConsumerState<VpnGateScreen> {
     _vpn=OpenVPN(
       onVpnStageChanged:(stage, raw) {
         if(!mounted) return;
-        setState(() { _stage=stage; if(stage.isDisconnected) _busy=false; });
+        setState(() { _stage=stage; if(stage.isDisconnected || stage.isConnected) _busy=false; });
         if(stage==VPNStage.connected) unawaited(_verifyIp());
       },
       onVpnStatusChanged:(status) { if(mounted) setState(()=>_traffic=status); },
@@ -159,7 +159,6 @@ class _VpnGateScreenState extends ConsumerState<VpnGateScreen> {
 
   Future<void> _connect(VpnGateServer s) async {
     if(_busy) return;
-    if(_stage.isConnected) { await _disconnect(); return; }
     setState(() { _busy=true; _selected=s; _error=null; _exitIp=null; });
     try {
       final old=ref.read(tunnelProvider);
