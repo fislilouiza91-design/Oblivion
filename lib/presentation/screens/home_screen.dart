@@ -15,6 +15,7 @@ import '../widgets/screen_header.dart';
 import 'about_screen.dart';
 import 'logs_screen.dart';
 import 'settings_screen.dart';
+import 'vpn_gate_screen.dart';
 
 String? failureText(
   L10n l10n,
@@ -155,6 +156,28 @@ class HomeScreen extends ConsumerWidget {
                                   : current;
                               return enabled.copyWith(psiphonCountry: code);
                             }),
+                      ),
+                      const SizedBox(height: 12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 22),
+                        child: CupertinoButton(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                          color: palette.card,
+                          borderRadius: BorderRadius.circular(13),
+                          onPressed: () => _open(context, const VpnGateScreen()),
+                          child: Row(
+                            children: <Widget>[
+                              Icon(CupertinoIcons.globe, color: palette.primary, size: 20),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text('Free community VPN servers',
+                                  style: AppText.rowTitle(palette.label)),
+                              ),
+                              Icon(CupertinoIcons.chevron_right,
+                                color: palette.labelSecondary, size: 16),
+                            ],
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 18),
                       ConnectSwitch(
