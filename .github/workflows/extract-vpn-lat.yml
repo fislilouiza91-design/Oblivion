@@ -2,6 +2,11 @@ name: Extract VPN.lat ZIP and APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'VPN.lat.zip'
+      - '.github/workflows/extract-vpn-lat.yml'
 
 permissions:
   contents: read
