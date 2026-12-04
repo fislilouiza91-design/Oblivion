@@ -373,7 +373,7 @@ class ServerLocationPicker extends StatelessWidget {
           const SizedBox(height: 7),
           CupertinoButton(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            color: palette.surface,
+            color: palette.card,
             borderRadius: BorderRadius.circular(13),
             onPressed: () => _showPicker(context),
             child: Row(
