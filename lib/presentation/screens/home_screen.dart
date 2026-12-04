@@ -142,7 +142,20 @@ class HomeScreen extends ConsumerWidget {
                         textAlign: TextAlign.center,
                         style: AppText.state(palette.primary),
                       ),
-                      const SizedBox(height: 44),
+                      const SizedBox(height: 26),
+                      ServerLocationPicker(
+                        selectedCountry: settings.psiphonCountry,
+                        countries: ref.watch(psiphonRegionsProvider),
+                        onChanged: (code) => ref
+                            .read(tunnelSettingsProvider.notifier)
+                            .update((current) {
+                              final enabled = current.psiphon == CarrierMode.off
+                                  ? current.withPsiphon(CarrierMode.only)
+                                  : current;
+                              return enabled.copyWith(psiphonCountry: code);
+                            }),
+                      ),
+                      const SizedBox(height: 18),
                       ConnectSwitch(
                         stage: status.stage,
                         onConnect: () => _connect(context, ref),
@@ -213,6 +226,180 @@ class HomeScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class ServerLocationPicker extends StatelessWidget {
+  const ServerLocationPicker({
+    super.key,
+    required this.selectedCountry,
+    required this.countries,
+    required this.onChanged,
+  });
+
+  final String selectedCountry;
+  final Set<String> countries;
+  final ValueChanged<String> onChanged;
+
+  static const Map<String, String> _names = <String, String>{
+    'AT': 'Austria', 'AU': 'Australia', 'BE': 'Belgium', 'BG': 'Bulgaria',
+    'CA': 'Canada', 'CH': 'Switzerland', 'CZ': 'Czechia', 'DE': 'Germany',
+    'DK': 'Denmark', 'EE': 'Estonia', 'ES': 'Spain', 'FI': 'Finland',
+    'FR': 'France', 'GB': 'United Kingdom', 'HR': 'Croatia', 'HU': 'Hungary',
+    'IE': 'Ireland', 'IN': 'India', 'IT': 'Italy', 'JP': 'Japan',
+    'LV': 'Latvia', 'NL': 'Netherlands', 'NO': 'Norway', 'PL': 'Poland',
+    'PT': 'Portugal', 'RO': 'Romania', 'RS': 'Serbia', 'SE': 'Sweden',
+    'SG': 'Singapore', 'SK': 'Slovakia', 'US': 'United States',
+  };
+
+  String _name(String code) => _names[code] ?? code;
+
+  Future<void> _showPicker(BuildContext context) async {
+    final palette = context.palette;
+    final search = TextEditingController();
+    final available = (countries.isEmpty ? psiphonCountries.toSet() : countries)
+        .toList()..sort((a, b) => _name(a).compareTo(_name(b)));
+    await showCupertinoModalPopup<void>(
+      context: context,
+      builder: (popupContext) => StatefulBuilder(
+        builder: (context, setModalState) {
+          final query = search.text.trim().toLowerCase();
+          final filtered = available.where((code) =>
+            code.toLowerCase().contains(query) ||
+            _name(code).toLowerCase().contains(query),
+          ).toList();
+          return CupertinoPopupSurface(
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * 0.72,
+                child: Column(
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              'Choose exit country',
+                              style: AppText.rowTitle(palette.label),
+                            ),
+                          ),
+                          CupertinoButton(
+                            padding: EdgeInsets.zero,
+                            onPressed: () => Navigator.of(popupContext).pop(),
+                            child: const Text('Done'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: CupertinoSearchTextField(
+                        controller: search,
+                        placeholder: 'Search country or code',
+                        onChanged: (_) => setModalState(() {}),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: filtered.length,
+                        itemBuilder: (context, index) {
+                          final code = filtered[index];
+                          final selected = code == selectedCountry;
+                          return CupertinoButton(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 8,
+                            ),
+                            onPressed: () {
+                              onChanged(code);
+                              Navigator.of(popupContext).pop();
+                            },
+                            child: Row(
+                              children: <Widget>[
+                                FlagIcon(countryCode: code),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    _name(code),
+                                    style: AppText.rowTitle(palette.label),
+                                  ),
+                                ),
+                                Text(
+                                  code,
+                                  style: AppText.caption(palette.labelSecondary),
+                                ),
+                                if (selected) ...<Widget>[
+                                  const SizedBox(width: 8),
+                                  Icon(CupertinoIcons.check_mark_circled_solid,
+                                    color: palette.primary, size: 19),
+                                ],
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    search.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final code = selectedCountry.trim().toUpperCase();
+    final selectedName = code.isEmpty ? 'Automatic' : _name(code);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            'VPN exit location',
+            style: AppText.caption(palette.labelSecondary),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 7),
+          CupertinoButton(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(13),
+            onPressed: () => _showPicker(context),
+            child: Row(
+              children: <Widget>[
+                if (code.isNotEmpty) ...<Widget>[
+                  FlagIcon(countryCode: code),
+                  const SizedBox(width: 10),
+                ] else
+                  Icon(CupertinoIcons.globe, color: palette.primary, size: 20),
+                Expanded(
+                  child: Text(
+                    selectedName,
+                    style: AppText.rowTitle(palette.label),
+                  ),
+                ),
+                Icon(CupertinoIcons.chevron_down,
+                  color: palette.labelSecondary, size: 16),
+              ],
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'Country selection uses Psiphon exit regions. It does not guarantee a residential or datacenter IP.',
+            textAlign: TextAlign.center,
+            style: AppText.caption(palette.labelSecondary),
+          ),
+        ],
       ),
     );
   }
