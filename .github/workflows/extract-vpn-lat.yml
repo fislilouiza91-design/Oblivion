@@ -1,0 +1,65 @@
+name: Extract VPN.lat ZIP and APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    name: Extract archive and nested APK files
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          lfs: true
+
+      - name: Extract outer ZIP without loading it into memory
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v unzip
+          test -s VPN.lat.zip
+          mkdir -p work/archive work/apk_contents
+          echo "Outer archive size:"
+          du -h VPN.lat.zip
+          unzip -o -q VPN.lat.zip -d work/archive
+          echo "Files extracted from outer ZIP:"
+          find work/archive -type f -printf '%p (%s bytes)\\n' | tee work/archive_manifest.txt
+
+      - name: Extract each APK into its own directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          count=0
+          while IFS= read -r -d '' apk; do
+            count=$((count + 1))
+            name="$(basename "$apk" .apk)"
+            dest="work/apk_contents/${count}_${name}"
+            mkdir -p "$dest"
+            echo "Extracting APK #$count: $apk"
+            unzip -o -q "$apk" -d "$dest"
+            echo "$apk -> $dest" >> work/apk_manifest.txt
+            find "$dest" -type f | wc -l | awk -v d="$dest" '{print d ": " $1 " files"}'
+          done < <(find work/archive -type f -iname '*.apk' -print0)
+
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No APK file was found inside VPN.lat.zip"
+            exit 1
+          fi
+          echo "Successfully extracted $count APK file(s)."
+
+      - name: Upload extracted APK contents and manifests
+        uses: actions/upload-artifact@v7
+        with:
+          name: VPN-lat-extracted-APK-contents
+          path: |
+            work/apk_contents/
+            work/archive_manifest.txt
+            work/apk_manifest.txt
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 7
