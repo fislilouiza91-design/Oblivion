@@ -128,7 +128,7 @@ class _VpnGateScreenState extends ConsumerState<VpnGateScreen> {
     setState(() { _loading=true; _error=null; });
     try {
       final res=await http.get(_api).timeout(const Duration(seconds:25));
-      if(res.statusCode!=200) throw Exception('HTTP \${res.statusCode}');
+      if(res.statusCode!=200) throw Exception('HTTP ${res.statusCode}');
       final lines=const LineSplitter().convert(utf8.decode(res.bodyBytes,allowMalformed:true));
       var header=false;
       final list=<VpnGateServer>[];
@@ -166,11 +166,11 @@ class _VpnGateScreenState extends ConsumerState<VpnGateScreen> {
       if(old.stage.isActive || old.stage.isBusy) {
         await ref.read(tunnelProvider.notifier).disconnect();
       }
-      final started=await _vpn.connect(s.config,'\${s.country} - \${s.ip}',
+      final started=await _vpn.connect(s.config,'${s.country} - ${s.ip}',
         username:'vpn',password:'vpn');
       if(!started && mounted) setState(()=>_busy=false);
     } on PlatformException catch(e) {
-      if(mounted) setState(() { _busy=false; _error='\${e.code}: \${e.message ?? 'OpenVPN failed'}'; });
+      if(mounted) setState(() { _busy=false; _error='${e.code}: ${e.message ?? 'OpenVPN failed'}'; });
     } catch(e) {
       if(mounted) setState(() { _busy=false; _error='Connection error: $e'; });
     }
@@ -202,8 +202,8 @@ class _VpnGateScreenState extends ConsumerState<VpnGateScreen> {
     };
   }
 
-  String _speed(int bps)=>bps<=0?'—':'\${(bps/1000000).toStringAsFixed(1)} Mbps';
-  String _uptime(int sec)=>sec<=0?'—':sec>=86400?'\${sec~/86400}d':'\${sec~/3600}h';
+  String _speed(int bps)=>bps<=0?'—':'${(bps/1000000).toStringAsFixed(1)} Mbps';
+  String _uptime(int sec)=>sec<=0?'—':sec>=86400?'${sec~/86400}d':'${sec~/3600}h';
 
   @override
   void dispose() { _search.dispose(); _vpn.dispose(); super.dispose(); }
@@ -232,10 +232,10 @@ class _VpnGateScreenState extends ConsumerState<VpnGateScreen> {
               borderRadius:BorderRadius.circular(12)),
             child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text('VPN Gate • Connected',style:AppText.rowTitle(p.primary)),
-              Text('Exit IP: \${_exitIp??'Checking…'}',textDirection:TextDirection.ltr,
+              Text('Exit IP: ${_exitIp??'Checking…'}',textDirection:TextDirection.ltr,
                 style:AppText.caption(p.label)),
               if(_traffic?.speedIn!=null)
-                Text('↓ \${_traffic!.speedIn} B/s  ↑ \${_traffic!.speedOut??'—'} B/s',
+                Text('↓ ${_traffic!.speedIn} B/s  ↑ ${_traffic!.speedOut??'—'} B/s',
                   style:AppText.caption(p.labelSecondary)),
               Align(alignment:Alignment.centerRight,
                 child:CupertinoButton(padding:const EdgeInsets.symmetric(horizontal:12,vertical:2),
@@ -262,7 +262,7 @@ class _VpnGateScreenState extends ConsumerState<VpnGateScreen> {
                       Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                         Text(s.country,style:AppText.rowTitle(p.label)),
                         Text(s.ip,textDirection:TextDirection.ltr,style:AppText.caption(p.labelSecondary)),
-                        Text('\${s.ping>0?s.ping.toString()+' ms':'Ping —'}  ·  \${_speed(s.speed)}  ·  \${_uptime(s.uptime)}',
+                        Text('${s.ping > 0 ? s.ping.toString() + " ms" : "Ping —"}  ·  ${_speed(s.speed)}  ·  ${_uptime(s.uptime)}',
                           style:AppText.caption(p.labelSecondary)),
                       ])),
                       if(_busy&&selected) const CupertinoActivityIndicator()
